@@ -27,18 +27,20 @@ Los tests de integración levantan Postgres con Testcontainers (requiere Docker)
 
 ## Autenticación
 
-- **Registro del vecino** (sin contraseña): `POST /api/auth/otp/solicitar` (DNI + teléfono) →
-  `POST /api/auth/registro/vecino` (DNI + teléfono + código SMS + ubicación). Los nombres salen del DNI.
+- **Registro del vecino**: `POST /api/auth/otp/solicitar` (DNI + teléfono) → `POST /api/auth/registro/vecino`
+  (DNI, teléfono, código SMS, clave de 4 dígitos y ubicación). Los nombres salen del DNI.
   Queda activo y con sesión iniciada.
-- **Login del vecino**: `POST /api/auth/login/codigo/solicitar` (DNI) → `POST /api/auth/login/codigo` (DNI + código).
-- **Login de admin y conductor**: `POST /api/auth/login` con DNI + contraseña.
+- **Login**: `POST /api/auth/login` con DNI + contraseña (admin y conductor) o DNI + clave de 4 dígitos (vecino).
+  Tras 5 intentos fallidos seguidos, la cuenta se bloquea 15 minutos.
+- **Clave olvidada**: `POST /api/auth/login/codigo/solicitar` (DNI) → `POST /api/auth/clave/restablecer`
+  (DNI + código + clave nueva). También puede ingresar solo con el código: `POST /api/auth/login/codigo`.
 - DNI: `DNI_PROVIDER=local` en dev (nombres de prueba; `00000000` simula un DNI inexistente).
   `DNI_PROVIDER=miapi` consulta miapi.cloud con `DNI_API_TOKEN`.
 
 - Respuesta: `accessToken` (JWT, 15 min) + `refreshToken` (opaco, 30 días). Enviar `Authorization: Bearer <accessToken>`.
 - `POST /api/auth/refresh` rota el refresh token; reusar uno ya rotado revoca todas las sesiones del usuario.
 - `POST /api/auth/logout` revoca el refresh token.
-- OTP (registro e ingreso del vecino): `OTP_PROVIDER=log` en dev, el código sale en el log y en la respuesta
+- OTP (registro y restablecimiento de la clave del vecino): `OTP_PROVIDER=log` en dev, el código sale en el log y en la respuesta
   (`OTP_EXPONER_CODIGO=true`; prohibido en prod). `OTP_PROVIDER=twilio` usa Twilio Verify con
   `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` y `TWILIO_VERIFY_SID`.
   - Con una cuenta de prueba de Twilio solo llegan SMS a números verificados en su consola.
@@ -107,6 +109,7 @@ atendidas durante el viaje quedan asociadas a él. Errores: `VIAJE_EN_CURSO`, `V
 La app registra su token con `POST /api/dispositivos` (`{ expoToken, plataforma }`) y lo da de baja con
 `DELETE /api/dispositivos` al cerrar sesión. Avisos al vecino: ruta iniciada, cisterna cerca (≤ 500 m, una vez
 por parada), entrega registrada y reasignación. `PUSH_PROVIDER=log` (dev, solo log) o `expo` (prod).
+También hay Web Push para navegadores (`/api/vecino/web-push`), disponible aunque la app usa Expo Push.
 
 ## Capacidad (RF02)
 
@@ -147,7 +150,7 @@ Cuentas de prueba (login con DNI + contraseña, **solo para desarrollo y demos**
 |---|---|---|
 | Admin | `10000001` | `Admin2026!` |
 | Conductores | `20000001` a `20000003` | `Conductor2026!` |
-| Vecinos (12) | `30000001` a `30000012` | `Vecino2026!` |
+| Vecinos (12) | `30000001` a `30000012` | `1234` |
 
 > Estas cuentas también se crean en el despliegue: cambiar o desactivar sus contraseñas si el backend queda público.
 
@@ -165,9 +168,9 @@ Desplegado en **https://aguaya-backend.onrender.com** (Swagger en `/swagger-ui.h
 4. Verificar `https://<servicio>.onrender.com/api/health` y Swagger en `/swagger-ui.html`.
 
 `JWT_SECRET` lo genera Render. Para usar SMS reales: completar `TWILIO_*` y cambiar `OTP_PROVIDER` a `twilio`.
-Cuando el panel web esté publicado, agregar su URL a `CORS_ORIGINS` (separadas por coma).
+`CORS_ORIGINS` ya incluye el panel web y la web rediseñada; para otro dominio, agregarlo separado por coma.
 
-Limitaciones del plan free: el servicio se duerme tras 15 min sin tráfico (la primera petición tarda ~1 min;
+Limitaciones del plan free: el servicio se duerme tras 15 min sin tráfico (la primera petición puede tardar 2–3 min;
 abrirlo antes de una demo) y la base de datos free vence a los 30 días. La app móvil y el WebSocket usan
 `https://` y `wss://` del mismo dominio.
 
