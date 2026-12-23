@@ -18,8 +18,8 @@ Proyecto académico del curso **Sistemas de Información Empresarial** — Unive
 
 ## Estado
 
-**v0.2.0 (Avance 2)**: backend REST completo del MVP (RF01–RF09), desplegado en Render y optimizado
-(sin N+1, índices, caché del panel público y avisos asíncronos). Pendientes: app móvil y panel web.
+**v0.3.0 (Avance 3)**: backend REST, panel web del administrador, app móvil para vecinos y conductores,
+y propuesta de rediseño de la web de EPSEL. Panel web en línea: https://agua-ya-web.vercel.app
 Detalle en [`CHANGELOG.md`](CHANGELOG.md).
 
 ## API desplegada (rama `develop`)
