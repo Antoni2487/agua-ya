@@ -1,6 +1,6 @@
 # web
 
-Panel del Administrador de EPSEL y panel público `/transparencia` de AguaYa.
+Panel del Administrador de EPSEL. En línea: https://agua-ya-web.vercel.app
 React 19 + Vite 7 + TypeScript, React Router, TanStack Query; Leaflet + OpenStreetMap para mapas.
 
 ## Correr en local
@@ -29,7 +29,7 @@ src/
 ├── api/          cliente HTTP (token, refresh automático, errores uniformes) y tipos del backend
 ├── auth/         sesión del administrador
 ├── componentes/  layout, ruta protegida, estados de carga y error
-├── paginas/      admin/ (panel) y publico/ (transparencia)
+├── paginas/      login y admin/ (panel)
 └── utilidades.ts fechas en hora de Lima y etiquetas
 ```
 
@@ -41,7 +41,7 @@ src/
 
 | Ruta | Acceso | Contenido |
 |---|---|---|
-| `/transparencia` | Público | Cronograma de los próximos 7 días, mapa de sectores coloreado por cumplimiento, última y próxima atención por sector e indicadores del periodo (RF09). Solo datos agregados. |
+| `/transparencia` | Público | Redirige a la información pública de la [web de EPSEL rediseñada](../rediseno-epsel/). |
 | `/login` | Público | Ingreso del administrador por DNI. |
 | `/admin` | ADMIN | Resumen del día: alerta de capacidad y rutas de hoy. |
 | `/admin/monitoreo` | ADMIN | Mapa en vivo (RF04): cisternas en ruta con su estela, avance y aviso "sin señal" si no envían GPS en 2 min; eventos de las rutas en tiempo real. |
@@ -57,7 +57,7 @@ src/
 sola cada 5 s (renovando el token si venció) y muestra su estado en la barra (“En vivo”). Las incidencias (RF06)
 aparecen como alerta en cualquier pantalla. El origen del panel debe estar en `CORS_ORIGINS` (también aplica al WebSocket).
 
-El mapa usa Leaflet + OpenStreetMap (sin API key) y se carga aparte para que los datos aparezcan primero.
+Los mapas usan Leaflet + OpenStreetMap (sin API key) y se cargan aparte para que los datos aparezcan primero.
 
 ## Despliegue en Vercel
 

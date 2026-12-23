@@ -18,14 +18,16 @@ Proyecto académico del curso **Sistemas de Información Empresarial** — Unive
 
 ## Estado
 
-**v0.2.0 (Avance 2)**: backend REST completo del MVP (RF01–RF09), desplegado en Render y optimizado
-(sin N+1, índices, caché del panel público y avisos asíncronos). Pendientes: app móvil y panel web.
+**v0.3.1**: alcance del MVP completo (RF01 a RF09) en backend, panel web y app móvil, más la propuesta de
+rediseño de la web de EPSEL. El backend tiene 173 pruebas automatizadas.
 Detalle en [`CHANGELOG.md`](CHANGELOG.md).
 
-## API desplegada (rama `develop`)
+## Despliegue
 
 | | URL |
 |---|---|
+| Panel web del administrador | https://agua-ya-web.vercel.app |
+| Web de EPSEL rediseñada | https://agua-ya-rediseno-epsel.vercel.app |
 | Base de la API | `https://aguaya-backend.onrender.com` |
 | Swagger (documentación interactiva) | https://aguaya-backend.onrender.com/swagger-ui.html |
 | Health check | https://aguaya-backend.onrender.com/api/health |
@@ -33,7 +35,7 @@ Detalle en [`CHANGELOG.md`](CHANGELOG.md).
 
 Plan free de Render: si no recibe tráfico en 15 min se duerme y la primera petición puede tardar 2–3 min.
 Abrir `/api/health` antes de una demo. Cuentas de prueba en [`backend/README.md`](backend/README.md#datos-de-prueba-referenciales).
-Para el panel web en otro dominio, agregarlo a `CORS_ORIGINS` en Render.
+La API se despliega desde `develop`. Para usar otro dominio en el panel, agregarlo a `CORS_ORIGINS` en Render.
 
 ## Clientes
 
@@ -48,8 +50,8 @@ Para el panel web en otro dominio, agregarlo a `CORS_ORIGINS` en Render.
 ## Stack
 
 - **Backend**: Java 21, Spring Boot 3, PostgreSQL 16, Flyway, JWT, WebSocket/STOMP, springdoc-openapi.
-- **Móvil**: React Native + Expo.
-- **Web**: React + Vite, Leaflet + OpenStreetMap.
+- **Móvil**: React Native + Expo SDK 58, TypeScript.
+- **Web**: React 19 + Vite 7 + TypeScript, Leaflet + OpenStreetMap.
 - **Infra**: Docker Compose; despliegue de `develop` en Render ([guía](backend/README.md#despliegue-en-render)).
 
 ## Flujo de ramas
@@ -81,6 +83,6 @@ En PowerShell el paso 4 es `$env:EXPO_PUBLIC_API_URL="http://<IP>:8080"; npx exp
 
 **Cuentas de prueba** (datos referenciales de V3): admin `10000001` / `Admin2026!`; conductores `20000001`–`20000003` / `Conductor2026!`; vecinos `30000001`–`30000012` / clave `1234`.
 
-## Documentación para el equipo
+## Documentación
 
-El contexto completo del proyecto (alcance, modelo de datos, reglas de negocio, API) está en [`docs/especificacion.md`](docs/especificacion.md).
+La especificación completa (alcance, modelo de datos, reglas de negocio, API) está en [`docs/especificacion.md`](docs/especificacion.md).

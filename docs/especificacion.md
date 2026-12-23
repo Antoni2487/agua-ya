@@ -1,6 +1,6 @@
-# AguaYa — Especificación del sistema
+# AguaYa: especificación del sistema
 
-> Alcance, modelo de datos, reglas de negocio, API y forma de trabajo del equipo.
+> Alcance, modelo de datos, reglas de negocio y API. Corresponde a la versión 0.3.1.
 
 ---
 
@@ -9,17 +9,17 @@
 AguaYa es un sistema de gestión logística del **abastecimiento de agua potable mediante camiones cisterna** para **EPSEL S.A.** (Entidad Prestadora de Servicios de Saneamiento de Lambayeque, Perú). Cubre Chiclayo y distritos aledaños (Monsefú, etc.).
 
 Tiene tres clientes:
-- **App móvil AguaYa** (React Native / Expo, en `mobile/`) para **Conductores** de cisterna y **Vecinos** (hogares): una sola app que muestra las pantallas de cada rol según la sesión. Decisión del 5 nov 2026: el vecino también usa la app (se descarta la web del vecino del 4 nov). El backend de Web Push queda disponible pero la app usa Expo Push.
+- **App móvil AguaYa** (React Native / Expo, en `mobile/`) para **Conductores** de cisterna y **Vecinos** (hogares): una sola app que muestra las pantallas de cada rol según la sesión. La app usa Expo Push; el backend también ofrece Web Push.
 - **Panel web** (React / Vite) para el **Administrador** de EPSEL.
-- **Web pública de EPSEL rediseñada** (`rediseno-epsel/`, estática, sin login): incluye la información pública de las cisternas (transparencia RF09) y anuncia la app. Decisión del 6 nov 2026: el panel público del Vite se retira; `/transparencia` redirige a la web rediseñada.
+- **Web pública de EPSEL rediseñada** (`rediseno-epsel/`, estática, sin login): incluye la información pública de las cisternas (transparencia RF09) y anuncia la app. La ruta `/transparencia` del panel redirige a ella.
 
 Todos consumen un **backend REST** en Spring Boot.
 
-### Contexto académico (importante)
+### Contexto académico
 - Proyecto universitario de la **Universidad Tecnológica del Perú (UTP), sede Chiclayo**. Equipo de 4 integrantes.
 - **El sistema se desarrolla para el curso "Sistemas de Información Empresarial" (SIE)**. Las entregas son por avances.
 - El mismo caso (AguaYa/EPSEL) se documenta para el curso de **Arquitectura Empresarial (TOGAF)**, pero ese curso **solo pide documentación, no sistema**. Este repo es para SIE.
-- Es un MVP académico: prioriza que funcione bien, sea demostrable y esté ordenado. No sobre-ingeniería.
+- Es un MVP académico.
 - Los datos (sectores, cisternas, placas) son **datos referenciales**, no oficiales de EPSEL.
 
 ---
@@ -63,7 +63,7 @@ Las **averías mecánicas en ruta NO son un problema recurrente documentado**. P
 - Notificaciones push (vecino) y alertas en tiempo real (admin).
 - Panel público de transparencia con información agregada.
 
-### NO incluye (no implementar aunque parezca útil)
+### No incluye
 - Pagos, cobros o facturación.
 - Telemetría o control mecánico de los camiones (solo GPS del celular del conductor).
 - Integración con ERP o sistemas comerciales de EPSEL (AguaYa es un sistema satélite independiente).
@@ -148,7 +148,7 @@ Cada módulo: `controller/`, `service/`, `repository/`, `entity/`, `dto/`, `mapp
 - Coordenadas como `numeric(9,6)` / `BigDecimal` o `double`; distancia con Haversine en `common/util`. La API acepta más decimales (GPS, mapas) y los redondea a 6 con `Coordenada.normalizar`.
 - Lógica de negocio en `service`, nunca en controladores.
 
-### Rendimiento (obligatorio)
+### Rendimiento
 - **Sin N+1**: toda lectura que el mapper recorra por relaciones usa `@EntityGraph` (o una proyección). `hibernate.default_batch_fetch_size=50` es la red de seguridad, no la solución. `ConsultasPorPeticionTest` fija cuántas sentencias SQL ejecuta cada endpoint de lectura: si agregas uno o tocas un mapper, agrégalo/ajústalo ahí.
 - **Paginación** en todo listado que crezca (`Pageable`, por defecto 20, máx. 100); nunca `JOIN FETCH` de colecciones con paginación (Hibernate falla a propósito).
 - **Índices**: toda FK que se consulte o cuyo padre se borre lleva índice; filtros frecuentes también. Siempre en una migración nueva.
@@ -194,7 +194,7 @@ Cada módulo: `controller/`, `service/`, `repository/`, `entity/`, `dto/`, `mapp
 
 ---
 
-## 8. Reglas de negocio (obligatorias)
+## 8. Reglas de negocio
 
 1. **Capacidad (RF02)**
    - `viajes_necesarios = ceil(unidades_uso × dotacion_litros × frecuencia_dias ÷ capacidad_litros_cisterna)` (cada visita cubre los días hasta la siguiente; mínimo 1). Implementado en `capacidad/service/CalculadoraViajes`.
@@ -250,7 +250,7 @@ Fase 0 (base): repo, setup backend, auth + OTP, datos semilla.
 1. App: DNI + celular → `POST /api/auth/otp/solicitar` (avisa antes del SMS si el DNI o el teléfono ya tienen cuenta).
 2. El proveedor OTP envía el código por SMS. En dev (`ProveedorOtpLocal`): 6 dígitos, hash en BD, vence en 5 min, máx. 3 intentos y 3 envíos/hora por teléfono. En prod (Twilio Verify) Twilio genera, envía y valida el código con sus propios límites.
 3. App: código + clave de 4 dígitos → `POST /api/auth/registro/vecino` con DNI, teléfono, código, `clave`, latitud/longitud y `direccion_referencia` opcional. El backend verifica el código, consulta el DNI (`ProveedorDni`, fuera de la transacción porque puede tardar) y responde con la sesión abierta.
-4. Ubicación: la web la toma sola del GPS del celular (Geolocation API), sin que el vecino marque el mapa. Si niega el permiso o la precisión es peor que el radio de la geocerca, se le muestra el mapa con el pin para corregirlo (alternativa obligatoria por accesibilidad). **El dato que manda es el pin** (en asentamientos las direcciones son informales: "Mz. B Lt. 12, AA.HH. X").
+4. Ubicación: la app la toma del GPS del celular y el vecino puede corregirla moviendo el pin en el mapa. **El dato que manda es el pin** (en asentamientos las direcciones son informales: "Mz. B Lt. 12, AA.HH. X").
 
 ### Login
 - Vecino: `POST /api/auth/login` con DNI + clave de 4 dígitos (campo `password`). Si la olvidó: `POST /api/auth/login/codigo/solicitar` con su DNI (el código llega al celular registrado; la respuesta lo muestra enmascarado `*** *** 789`) y `POST /api/auth/clave/restablecer` con DNI + código + clave nueva (abre sesión y levanta el bloqueo). `POST /api/auth/login/codigo` (DNI + código) sigue disponible. Errores: 404 `DNI_NO_REGISTRADO`, 409 `INGRESO_CON_PASSWORD` (admin/conductor), 403 `CUENTA_INACTIVA`.
@@ -288,7 +288,7 @@ Fase 0 (base): repo, setup backend, auth + OTP, datos semilla.
 # Auth
 POST /api/auth/otp/solicitar
 POST /api/auth/registro/vecino
-POST /api/auth/login                   (DNI + password: admin y conductor)
+POST /api/auth/login                   (DNI + contraseña, o DNI + clave de 4 dígitos del vecino)
 POST /api/auth/login/codigo/solicitar  (vecino: envía el código SMS para restablecer la clave)
 POST /api/auth/clave/restablecer       (vecino: DNI + código + clave nueva)
 POST /api/auth/login/codigo            (vecino: DNI + código)
@@ -351,7 +351,7 @@ Respuestas paginadas con `page`, `size`, `totalElements`. Swagger documenta todo
 
 ---
 
-## 12. Git flow (estricto)
+## 12. Git flow
 
 - **`main`**: solo recibe merges desde `release/*` o `hotfix/*`, con tag semántico (`v0.1.0`). **Nunca** commits ni push directo a `main`.
 - **`develop`**: rama de integración. Solo entra código por Pull Request.
@@ -379,33 +379,25 @@ Respuestas paginadas con `page`, `size`, `totalElements`. Swagger documenta todo
 
 ## 14. Datos semilla (migración `V3__datos_referenciales.sql`)
 
-Marcar como **datos referenciales** (comentario en la migración y en README).
-- 4–5 sectores reales de Chiclayo y Monsefú (zonas altas / asentamientos), con coordenadas aproximadas de OpenStreetMap, `unidades_uso` estimadas y `dotacion_litros = 80`.
-- 1–2 instituciones críticas por sector (posta, colegio).
+Son **datos referenciales**, no oficiales de EPSEL.
+- 5 sectores reales de Chiclayo y Monsefú (zonas altas / asentamientos), con coordenadas aproximadas de OpenStreetMap, `unidades_uso` estimadas y `dotacion_litros = 80`.
+- 8 instituciones críticas (postas y colegios).
 - Punto de llenado: planta de tratamiento de agua potable de EPSEL en Chiclayo (coordenadas aproximadas).
 - 5 cisternas con **placas ficticias**, capacidades realistas, una con autorización vencida (para probar la regla 2) y una en MANTENIMIENTO.
-- 1 admin, 3 conductores y 10–15 vecinos distribuidos en sectores (contraseñas de prueba documentadas solo en `.env.example`/README de dev).
+- 1 admin, 3 conductores y 12 vecinos distribuidos en sectores. Las cuentas de prueba están en el [README del backend](../backend/README.md#datos-de-prueba-referenciales).
 
 ---
 
-## 15. Plan de trabajo
+## 15. Entregas
 
-### Sprint 0 (hoy)
-1. **Repo base**: estructura del monorepo, README, `.gitignore`, especificación, rama `develop`. (El usuario configura protecciones de rama en GitHub.)
-2. **`feature/backend-setup`**: proyecto Spring Boot (Java 21), perfiles, docker-compose con Postgres, Flyway `V1__esquema_inicial.sql` con **todo** el modelo de la sección 7, Swagger, handler global de errores, endpoint de health. PR → `develop`.
-3. **`feature/auth`**: entidades de persona, OTP de registro (local + Twilio Verify), registro de vecino, login con DNI + contraseña, JWT + refresh, seguridad por roles. Tests de servicio. PR → `develop`.
-4. **`feature/seed-data`**: `V3` con datos referenciales. PR → `develop`.
-5. **Despliegue** de `develop` en Render (`render.yaml`).
+| Versión | Contenido |
+|---|---|
+| 0.1.0 | Base del backend: autenticación, catálogos y despliegue |
+| 0.2.0 | Backend completo (RF01 a RF09), desplegado en Render y optimizado |
+| 0.3.0 | Panel web, app móvil y web de EPSEL rediseñada |
+| 0.3.1 | Evidencias finales y documentación al día |
 
-En paralelo (otros integrantes): `feature/mobile-setup` (Expo) y `feature/web-setup` (Vite).
-
-### Fase 1 (siguiente)
-`feature/catalogos` (sectores, instituciones, puntos de llenado, cisternas, conductores) → `feature/rutas` (RF01 + RF03) → `feature/monitoreo-gps` (RF04 + RF05 + WebSocket) → `feature/incidencias` (RF06) → `feature/notificaciones`.
-
-### Fase 2
-`feature/capacidad` (RF02) → `feature/reasignacion` (RF07) → `feature/calificaciones` (RF08) → `feature/transparencia` (RF09).
-
-Cada entrega de SIE → `release/avance-N` → `main` con tag.
+El detalle está en el [CHANGELOG](../CHANGELOG.md).
 
 ---
 

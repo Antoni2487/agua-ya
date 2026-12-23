@@ -3,6 +3,12 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con
 [SemVer](https://semver.org/lang/es/).
 
+## [0.3.1] - 2026-12-22
+
+### Cambiado
+- Documentación al día con el sistema: ingreso del vecino con clave de 4 dígitos, rutas del panel y enlaces de los despliegues.
+- Evidencias finales del PA3 y mejoras del simulador de recorrido.
+
 ## [0.3.0] - 2026-11-06 · Avance 3 (SIE) y PA3 (IHM)
 
 Las tres piezas del producto: web de EPSEL rediseñada, panel del admin y app móvil para el vecino y el conductor.
